@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>菜谱盲盒 v3.0 · 今晚这一桌，AI 帮你配</title>
+<meta name="description" content="选餐次、人数、菜系和道数，AI 在现有食材内配一桌荤素搭配的菜。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥡</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg-grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">🥡</span>
+    <span class="brand-name">菜谱盲盒<small>FRIDGE TO TABLE</small></span>
+    <span class="version-pill">v3.0</span>
+  </div>
+  <div class="top-actions">
+    <span class="ai-state" id="aiState">AI 检查中</span>
+    <button class="icon-btn" id="cartBtn" aria-label="打开购物清单">
+      <span>🛒</span><span class="badge" id="cartBadge" hidden>0</span>
+    </button>
+    <button class="ghost-btn" id="aboutBtn">说明</button>
+  </div>
+</header>
+
+<main class="v3-shell">
+  <section class="v3-left">
+    <div class="intro v3-intro">
+      <p class="eyebrow"><span class="dot"></span>AI 一桌菜 · Multi-dish Demo</p>
+      <h1>今晚这一桌，<br><em>AI 帮你配。</em></h1>
+      <p class="lede">选餐次、人数和想吃的类型，<br>在现有食材里配一桌荤素搭配的菜。</p>
+    </div>
+
+    <section class="panel">
+      <div class="block">
+        <div class="block-head">
+          <span class="step">01</span>
+          <h2>这一桌</h2>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>餐次</span><small>早餐/加餐会自动放宽结构</small></div>
+          <div class="segmented" id="mealSeg"></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>人数</span><small>每道菜按人数放大份量</small></div>
+          <div class="people-stepper" id="peopleStepper">
+            <button type="button" class="step-btn" id="peopleMinus" aria-label="减少人数">−</button>
+            <b id="peopleValue">4</b><span>人</span>
+            <button type="button" class="step-btn" id="peoplePlus" aria-label="增加人数">＋</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>想吃的类型</span><small>可多选</small></div>
+          <div class="type-chips" id="typeChips"></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>几道菜</span><small>1–4 道</small></div>
+          <div class="segmented" id="countSeg"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="control-group" style="margin:0">
+            <div class="control-label"><span>口味</span></div>
+            <select class="mini-select" id="tasteSel">
+              <option value="不限">不限</option><option value="咸鲜">咸鲜</option><option value="清淡">清淡</option><option value="香辣">香辣</option><option value="酸甜">酸甜</option>
+            </select>
+          </div>
+          <div class="control-group" style="margin:0">
+            <div class="control-label"><span>时间上限</span></div>
+            <select class="mini-select" id="timeSel">
+              <option value="any">不限</option><option value="20">20 分钟</option><option value="30">30 分钟</option><option value="45">45 分钟</option><option value="60">60 分钟</option>
+            </select>
+          </div>
+        </div>
+
+        <details class="avoid-details">
+          <summary>忌口 / 过敏 <span id="avoidCount"></span></summary>
+          <div class="avoid-chips" id="avoidChips"></div>
+        </details>
+
+        <form class="nl-form" id="nlForm">
+          <input id="nlText" type="text" autocomplete="off" placeholder="一句话：4个人晚餐，想吃炒菜和汤，3道菜">
+          <button type="submit" class="nl-btn">AI 识别</button>
+        </form>
+        <p class="field-hint">可以只说需求，AI 会改餐次/人数/类型；也可以顺手带食材。</p>
+      </div>
+
+      <button class="primary-cta" id="tableBtn">
+        <span class="cta-icon">🍽</span>
+        <span class="cta-text"><b>配一桌菜</b><small id="tableHint">4 人 · 晚餐 · 3 道菜</small></span>
+        <span class="cta-arrow">→</span>
+      </button>
+
+      <div class="block" style="border-top:1px dashed var(--line);border-bottom:0;padding-top:16px">
+        <div class="block-head">
+          <span class="step">02</span>
+          <h2>我的冰箱</h2>
+          <span class="count-pill" id="fridgeCount">0 样</span>
+          <button class="link-btn subtle" id="clearFridgeBtn">清空</button>
+        </div>
+        <div class="fridge-list" id="fridgeList"></div>
+
+        <div class="quick-head">
+          <span>常备食材</span>
+          <span class="field-hint" style="margin:0">点一下加入默认数量</span>
+        </div>
+        <div class="quick-grid" id="quickGrid"></div>
+
+        <div class="custom-head"><span>没找到？自己加</span><small>名称 + 数量 + 单位</small></div>
+        <form class="custom-form" id="customForm">
+          <input id="customName" type="text" autocomplete="off" maxlength="10" placeholder="食材名，如秋葵">
+          <input id="customQty" type="number" inputmode="decimal" value="1" min="0.1" step="any" aria-label="自定义食材数量">
+          <select id="customUnit" aria-label="自定义食材单位"></select>
+          <button type="submit">添加</button>
+        </form>
+      </div>
+    </section>
+    <p class="disclaimer">v3.0 · 90 道菜 / 多菜组合 / DeepSeek 辅助解释；营养与价格为估算，不构成医疗建议。</p>
+  </section>
+
+  <section class="right v3-right">
+    <div class="stage-head">
+      <div><p class="eyebrow">TONIGHT'S TABLE</p><h2>今晚这一桌</h2></div>
+      <div class="stage-status"><span class="pulse" id="pulse"></span><span id="statusText">准备中</span></div>
+    </div>
+    <div class="stage v3-stage" id="stage" aria-live="polite"></div>
+    <div class="stage-foot">
+      <span>人数已折算到食材用量</span><span class="sep">·</span><span id="recipeTotal">90</span> 道菜候选
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="购物清单" aria-hidden="true" tabindex="-1">
+  <header class="drawer-head">
+    <div class="tabs"><button class="tab active">购物清单 <span class="tab-count" id="cartTabCount">0</span></button></div>
+    <button class="icon-btn small" id="drawerClose" aria-label="关闭">✕</button>
+  </header>
+  <div class="drawer-body" id="drawerBody"></div>
+  <footer class="drawer-foot" id="drawerFoot"></footer>
+</aside>
+
+<div class="modal-wrap" id="aboutModal" hidden>
+  <div class="modal-scrim" data-close="aboutModal"></div>
+  <section class="modal" role="dialog" aria-modal="true" aria-label="说明">
+    <button class="modal-close" data-close="aboutModal" aria-label="关闭">✕</button>
+    <p class="eyebrow">ABOUT v3.0</p>
+    <h2>从「一道菜」到「一桌菜」</h2>
+    <p>v3.0 先选餐次、人数、类型和道数，再由系统配一桌荤素/汤/主食结构，人数会自动放大每道菜的食材用量。</p>
+    <ul class="modal-list">
+      <li><b>数量感知：</b>多道菜的食材会合并计算，缺多少、买多少。</li>
+      <li><b>AI 分工：</b>DeepSeek 只负责听懂自然语言、写搭配理由；菜谱仍来自 90 道结构化菜谱库。</li>
+      <li><b>降级：</b>没有 API Key 或网络失败时，自动回退本地规则，不影响演示。</li>
+      <li><b>版本：</b>v3.0 · 2026-12-11 · 单文件/多文件页面独立存档。</li>
+    </ul>
+    <div class="modal-note">DeepSeek Key 只放在 Vercel 环境变量里，不会出现在网页源码中。演示用量有每日本地限额。</div>
+    <button class="modal-reset" id="hardReset">清空本地数据，恢复初始演示</button>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
